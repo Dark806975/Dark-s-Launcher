@@ -24,6 +24,8 @@ import com.dark.launcher.R
 import com.dark.launcher.ai.DarkCodeAction
 import com.dark.launcher.ai.DarkCodeClient
 import com.dark.launcher.ai.DeviceActionExecutor
+import com.dark.launcher.update.ReleaseInfo
+import com.dark.launcher.update.ReleaseUpdater
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,6 +45,8 @@ fun DarkCodePanel(
         mutableStateOf("Prueba pedir: \"Crea un add-on para Minecraft Bedrock llamado Espada Dark\" o \"Crea un archivo notas/test.txt\".")
     }
     var pendingAction by remember { mutableStateOf<DarkCodeAction?>(null) }
+    var latestRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var isUpdating by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -82,18 +86,91 @@ fun DarkCodePanel(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .liquidGlass(cornerRadius = 12.dp, alpha = 0.22f, borderAlpha = 0.24f)
-                    .clickable { onClose() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "Cerrar",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .liquidGlass(cornerRadius = 12.dp, alpha = 0.24f, borderAlpha = 0.26f)
+                        .clickable {
+                            statusText = "Buscando en GitHub Releases..."
+                            scope.launch {
+                                val check = ReleaseUpdater.checkLatestRelease(context)
+                                check.fold(
+                                    onSuccess = { info ->
+                                        latestRelease = info
+                                        statusText = if (info.isNewer) {
+                                            "Nueva versión ${info.tagName} disponible"
+                                        } else {
+                                            "Al día (${info.tagName})"
+                                        }
+                                        responseText = "Versión actual: ${ReleaseUpdater.currentVersionName(context)} • Último Release: ${info.tagName}\n${info.releaseNotes}"
+                                    },
+                                    onFailure = { err ->
+                                        statusText = "Sin actualización o sin Release"
+                                        responseText = err.message ?: "No se pudo consultar Releases."
+                                    }
+                                )
+                            }
+                        }
+                        .padding(horizontal = 9.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Updates",
+                        color = Color(0xFF7B61FF),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .liquidGlass(cornerRadius = 12.dp, alpha = 0.22f, borderAlpha = 0.24f)
+                        .clickable { onClose() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Cerrar",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        latestRelease?.let { rel ->
+            if (rel.isNewer) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlass(cornerRadius = 14.dp, alpha = 0.36f, borderAlpha = 0.40f)
+                        .clickable(enabled = !isUpdating) {
+                            isUpdating = true
+                            statusText = "Descargando ${rel.tagName}..."
+                            scope.launch {
+                                val dl = ReleaseUpdater.downloadAndInstallApk(context, rel.apkDownloadUrl)
+                                isUpdating = false
+                                dl.fold(
+                                    onSuccess = { msg ->
+                                        statusText = "Instalador listo"
+                                        responseText = msg
+                                    },
+                                    onFailure = { err ->
+                                        statusText = "Error al descargar"
+                                        responseText = err.message ?: "No se pudo descargar el APK."
+                                    }
+                                )
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isUpdating) "Descargando APK..." else "Instalar actualización ${rel.tagName}",
+                        color = Color(0xFF2EE59D),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
@@ -255,7 +332,7 @@ fun DarkCodePanel(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Aviso: Toda acción, archivo o apertura de apps en el dispositivo se realiza bajo tu propio riesgo y responsabilidad.",
+                text = "Aviso: Toda acción, archivo, apertura de apps o instalación se realiza bajo tu propio riesgo y responsabilidad.",
                 color = Color(0xFFFBBF24),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium
@@ -278,7 +355,7 @@ fun TutorialOverlay(
     val steps = listOf(
         "Bienvenido a Darks Launcher" to "Pantalla principal con estilo cristal oscuro, cajón de apps, utilidades (desliza a la izquierda) y noticias/redes (desliza a la derecha).",
         "Fondos Anime y Casual" to "Alterna entre los fondos predeterminados Anime y Casual desde la barra superior del launcher.",
-        "DarkCode IA con poder en el celular" to "Conecta tu API Key de Claude (BYOK) para pedir add-ons de Minecraft Bedrock, crear archivos o abrir apps. Todo corre bajo tu propio riesgo y responsabilidad.",
+        "DarkCode IA + Releases" to "Conecta tu API Key de Claude (BYOK) para crear add-ons de Bedrock, escribir archivos o abrir apps, y revisa nuevas versiones desde GitHub Releases. Todo bajo tu propio riesgo y responsabilidad.",
         "¡Todo listo!" to "Toca 'Comenzar' para entrar a Darks Launcher."
     )
     val (title, body) = steps[step]

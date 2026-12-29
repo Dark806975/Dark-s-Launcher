@@ -59,46 +59,24 @@ object DarkCodeClient {
         apiKey: String,
         prompt: String,
         model: String = DEFAULT_MODEL
-    ): Result<DarkCodeResult> = withContext(Dispatchers.IO) {
+    ): Result<DarkCodeResult> {
         val cleanKey = apiKey.trim()
         if (cleanKey.isEmpty()) {
-            return@withContext Result.failure(IllegalArgumentException("Pega primero tu API Key de Claude."))
+            return Result.failure(IllegalArgumentException("Pega primero tu API Key de Claude."))
         }
         if (prompt.isBlank()) {
-            return@withContext Result.failure(IllegalArgumentException("Escribe una orden para DarkCode IA."))
+            return Result.failure(IllegalArgumentException("Escribe una orden para DarkCode IA."))
         }
 
-        var connection: HttpURLConnection? = null
-        try {
-            val url = URL(ENDPOINT)
-            connection = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 20_000
-                readTimeout = 40_000
-                doOutput = true
-                setRequestProperty("x-api-key", cleanKey)
-                setRequestProperty("anthropic-version", "2023-06-01")
-                setRequestProperty("content-type", "application/json")
-            }
-
-            val payload = JSONObject().apply {
-                put("model", model.ifBlank { DEFAULT_MODEL })
-                put("max_tokens", 1400)
-                put("system", SYSTEM_PROMPT)
-                put(
-                    "messages",
-                    JSONArray().put(
-                        JSONObject().apply {
-                            put("role", "user")
-                            put("content", prompt.trim())
-                        }
-                    )
-                )
-            }
-
-            OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
-                writer.write(payload.toString())
-                writer.flush()
-            }
-
-            val code = connection.responseCode
+        return withContext(Dispatchers.IO) {
+            var connection: HttpURLConnection? = null
+            try {
+                val url = URL(ENDPOINT)
+                connection = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 20_000
+                    readTimeout = 40_000
+                    doOutput = true
+                    setRequestProperty("x-api-key", cleanKey)
+                    setRequestProperty("anthropic-version", "2023-06-01")
+                    setRequestProperty("content-type",
