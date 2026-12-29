@@ -1,0 +1,8 @@
+name: Build Darks Launcher APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches:—
+
