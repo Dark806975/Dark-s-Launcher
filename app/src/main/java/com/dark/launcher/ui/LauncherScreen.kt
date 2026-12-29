@@ -562,7 +562,7 @@ private fun IPadMultitaskStrip(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    AppIcon(app = app, size = 24.dp)
+                    AppIcon(app = app, pinned = pinned.any { it.key == app.key }, actions = actions, iconSize = 24.dp, showLabel = false)
                     Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -628,7 +628,7 @@ private fun AppGridTile(
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            AppIcon(app = app, size = 40.dp)
+            AppIcon(app = app, pinned = pinned.any { it.key == app.key }, actions = actions, iconSize = 40.dp, showLabel = false)
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -665,7 +665,7 @@ private fun IPadDockRow(
     ) {
         pinned.forEach { app ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpenApp(app) }.padding(4.dp)) {
-                AppIcon(app = app, size = 38.dp)
+                AppIcon(app = app, pinned = pinned.any { it.key == app.key }, actions = actions, iconSize = 38.dp, showLabel = false)
                 Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { onLongClickApp(app) })
             }
         }
@@ -674,7 +674,7 @@ private fun IPadDockRow(
         }
         extraRecents.forEach { app ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpenApp(app) }.padding(4.dp)) {
-                AppIcon(app = app, size = 38.dp)
+                AppIcon(app = app, pinned = pinned.any { it.key == app.key }, actions = actions, iconSize = 38.dp, showLabel = false)
                 Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { onLongClickApp(app) })
             }
         }
@@ -739,7 +739,7 @@ private fun QuickSuggestionsOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        AppIcon(app = app, size = 32.dp)
+                        AppIcon(app = app, pinned = pinned.any { it.key == app.key }, actions = actions, iconSize = 32.dp, showLabel = false)
                         Text(app.label, color = Color.White, fontSize = 13.sp)
                     }
                 }
@@ -798,7 +798,7 @@ private fun CategoryFoldersOverlay(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             shown.forEach { app ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { onOpenApp(app) }) {
-                                    AppIcon(app = app, size = 34.dp)
+                                    AppIcon(app = app, pinned = pinned.any { it.key == app.key }, actions = actions, iconSize = 34.dp, showLabel = false)
                                     Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
