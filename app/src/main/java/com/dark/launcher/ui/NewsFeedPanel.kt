@@ -134,7 +134,7 @@ fun NewsFeedPanel(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_dark_logo),
+                    painter = painterResource(id = R.drawable.ic_launcher),
                     contentDescription = "Dark News",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

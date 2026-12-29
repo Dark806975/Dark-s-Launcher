@@ -64,7 +64,7 @@ fun DarkCodePanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_dark_logo),
+                    painter = painterResource(id = R.drawable.ic_launcher),
                     contentDescription = "DarkCode IA",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -376,7 +376,7 @@ fun TutorialOverlay(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
-                painter = painterResource(id = R.drawable.ic_dark_logo),
+                painter = painterResource(id = R.drawable.ic_launcher),
                 contentDescription = "Logo Darks Launcher",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

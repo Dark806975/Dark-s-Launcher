@@ -71,3 +71,15 @@ fun GlassSurface(
         }
     }
 }
+
+fun Modifier.liquidGlass(
+cornerRadius: androidx.compose.ui.unit.Dp = 20.dp,
+alpha: Float = 0.20f,
+borderAlpha: Float = 0.25f,
+): Modifier {
+val shape = androidx.compose.foundation.shape.RoundedCornerShape(cornerRadius)
+return this
+    .clip(shape)
+    .background(Color.White.copy(alpha = alpha.coerceIn(0.04f, 0.85f)))
+    .border(1.dp, Color.White.copy(alpha = borderAlpha.coerceIn(0.05f, 0.90f)), shape)
+}
