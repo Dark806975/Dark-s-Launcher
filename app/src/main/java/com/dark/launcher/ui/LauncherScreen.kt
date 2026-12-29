@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.*
 import com.dark.launcher.*
+import com.dark.launcher.R
 import com.dark.launcher.audio.SoundHelper
 import com.dark.launcher.data.*
 import com.dark.launcher.ui.theme.*
@@ -166,8 +167,8 @@ fun LauncherScreen(
                             Text(selectedApp.label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                         Button(onClick = { menuFor = null; actions.open(selectedApp) }, modifier = Modifier.fillMaxWidth()) { Text("Abrir") }
-                        Button(onClick = { menuFor = null; actions.togglePin(selectedApp) }, modifier = Modifier.fillMaxWidth()) { Text(if (pinnedKeys.contains(selectedApp.key)) "Quitar del Dock" else "Fijar en el Dock") }
-                        Button(onClick = { menuFor = null; actions.openInfo(selectedApp) }, modifier = Modifier.fillMaxWidth()) { Text("Información de la app") }
+                        Button(onClick = { menuFor = null; actions.togglePinned(selectedApp) }, modifier = Modifier.fillMaxWidth()) { Text(if (pinnedKeys.contains(selectedApp.key)) "Quitar del Dock" else "Fijar en el Dock") }
+                        Button(onClick = { menuFor = null; actions.info(selectedApp) }, modifier = Modifier.fillMaxWidth()) { Text("Información de la app") }
                     }
                 }
             }
@@ -195,7 +196,7 @@ private fun TopHeaderBar(activeMode: LauncherMode, onCycleMode: () -> Unit, onOp
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.14f)).clickable { onCycleMode() }.padding(horizontal = 8.dp, vertical = 5.dp)) { Text("$icon $label", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
             if (activeMode != LauncherMode.KIDS) {
-                IconButton(onClick = onOpenFolders, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Folder, contentDescription = "Carpetas", tint = Color.White) }
+                IconButton(onClick = onOpenFolders, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Search, contentDescription = "Carpetas", tint = Color.White) }
                 Box(modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF7B61FF).copy(alpha = 0.35f)).clickable { onOpenDarkCode() }.padding(horizontal = 8.dp, vertical = 5.dp)) { Text("IA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Settings, contentDescription = "Ajustes", tint = Color.White) }
             }
@@ -277,7 +278,7 @@ private fun CategoryFoldersOverlay(apps: List<AppInfo>, pinnedKeys: Set<String>,
         Column(modifier = Modifier.align(Alignment.Center).safeDrawingPadding().padding(16.dp).fillMaxWidth().liquidGlass(cornerRadius = 24.dp, alpha = 0.18f, borderAlpha = 0.40f).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Carpetas", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold); IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = Color.White) } }
             if (selectedFolder != null) Box(modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)).clickable { selectedFolder = null }.padding(horizontal = 12.dp, vertical = 6.dp)) { Text("← Todas las carpetas", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(activeEntries, key = { it.key }) { (folderName, folderApps) -> Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(10.dp)) { Row(modifier = Modifier.fillMaxWidth().clickable { selectedFolder = if (selectedFolder == folderName) null else folderName }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Folder, contentDescription = null, tint = Color(0xFF8AB4F8)); Text("$folderName (${folderApps.size})", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }; Spacer(modifier = Modifier.height(8.dp)); val shown = if (selectedFolder == null) folderApps.take(8) else folderApps; FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { shown.forEach { app -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { onOpenApp(app) }) { AppIcon(app = app, pinned = pinnedKeys.contains(app.key), actions = actions, iconSize = 34.dp, showLabel = false); Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } } } } } }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(activeEntries, key = { it.key }) { (folderName, folderApps) -> Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(10.dp)) { Row(modifier = Modifier.fillMaxWidth().clickable { selectedFolder = if (selectedFolder == folderName) null else folderName }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Search, contentDescription = null, tint = Color(0xFF8AB4F8)); Text("$folderName (${folderApps.size})", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }; Spacer(modifier = Modifier.height(8.dp)); val shown = if (selectedFolder == null) folderApps.take(8) else folderApps; FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { shown.forEach { app -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { onOpenApp(app) }) { AppIcon(app = app, pinned = pinnedKeys.contains(app.key), actions = actions, iconSize = 34.dp, showLabel = false); Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } } } } } }
         }
     }
 }
