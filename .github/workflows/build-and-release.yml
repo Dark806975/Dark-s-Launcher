@@ -5,6 +5,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,8 +27,16 @@ jobs:
       - name: Build Debug and Release APK
         run: gradle assembleDebug assembleRelease
 
-      - name: Upload APKs
+      - name: Upload APKs artifact
         uses: actions/upload-artifact@v4
         with:
           name: darks-launcher-apks
           path: app/build/outputs/apk/**/*.apk
+
+      - name: Publish APK to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Darks Launcher v1.0.${{ github.run_number }}
+          files: app/build/outputs/apk/**/*.apk
+          make_latest: true
