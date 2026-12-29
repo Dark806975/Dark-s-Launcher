@@ -1,6 +1,7 @@
 package com.dark.launcher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,53 +14,85 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dark.launcher.R
+import com.dark.launcher.ai.DarkCodeAction
+import com.dark.launcher.ai.DarkCodeClient
+import com.dark.launcher.ai.DeviceActionExecutor
+import kotlinx.coroutines.launch
 
 @Composable
 fun DarkCodePanel(
-    apiKey: String,
-    onApiKeyChange: (String) -> Unit,
-    command: String,
-    onCommandChange: (String) -> Unit,
-    statusText: String,
-    onSendCommand: () -> Unit,
+    onClose: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var apiKey by remember { mutableStateOf("") }
+    var modelName by remember { mutableStateOf("claude-sonnet-4-20250514") }
+    var command by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("BYOK listo • Pega tu API Key de Claude") }
+    var responseText by remember {
+        mutableStateOf("Prueba pedir: \"Crea un add-on para Minecraft Bedrock llamado Espada Dark\" o \"Crea un archivo notas/test.txt\".")
+    }
+    var pendingAction by remember { mutableStateOf<DarkCodeAction?>(null) }
+
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .liquidGlass(cornerRadius = 26.dp, alpha = 0.28f, borderAlpha = 0.28f)
+            .liquidGlass(cornerRadius = 26.dp, alpha = 0.30f, borderAlpha = 0.28f)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_dark_logo),
-                contentDescription = "DarkCode IA",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-            )
-            Column {
-                Text(
-                    text = "DarkCode IA",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_dark_logo),
+                    contentDescription = "DarkCode IA",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                 )
+                Column {
+                    Text(
+                        text = "DarkCode IA",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (isLoading) "Consultando API..." else statusText,
+                        color = if (isLoading) Color(0xFFFBBF24) else Color(0xFF2EE59D),
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .liquidGlass(cornerRadius = 12.dp, alpha = 0.22f, borderAlpha = 0.24f)
+                    .clickable { onClose() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
                 Text(
-                    text = statusText,
-                    color = Color(0xFF2EE59D),
-                    fontSize = 11.sp
+                    text = "Cerrar",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -68,20 +101,43 @@ fun DarkCodePanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .liquidGlass(cornerRadius = 14.dp, alpha = 0.16f, borderAlpha = 0.18f)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
             if (apiKey.isEmpty()) {
                 Text(
-                    text = "Pega tu API Key (Claude, OpenAI, etc.)...",
+                    text = "API Key (ej. sk-ant-...) — BYOK",
                     color = Color.White.copy(alpha = 0.45f),
-                    fontSize = 13.sp
+                    fontSize = 12.sp
                 )
             }
             BasicTextField(
                 value = apiKey,
-                onValueChange = onApiKeyChange,
-                textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                onValueChange = {
+                    apiKey = it
+                    statusText = if (it.isBlank()) {
+                        "BYOK listo • Pega tu API Key de Claude"
+                    } else {
+                        "API Key lista • Modelo: $modelName"
+                    }
+                },
+                textStyle = TextStyle(color = Color.White, fontSize = 12.sp),
                 cursorBrush = SolidColor(Color(0xFF2EE59D)),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(cornerRadius = 14.dp, alpha = 0.14f, borderAlpha = 0.16f)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            BasicTextField(
+                value = modelName,
+                onValueChange = { modelName = it },
+                textStyle = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp),
+                cursorBrush = SolidColor(Color(0xFF7B61FF)),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -100,14 +156,14 @@ fun DarkCodePanel(
             ) {
                 if (command.isEmpty()) {
                     Text(
-                        text = "Orden: ej. \"Crea un add-on de Bedrock\"",
+                        text = "Escribe una orden para el celular...",
                         color = Color.White.copy(alpha = 0.45f),
                         fontSize = 13.sp
                     )
                 }
                 BasicTextField(
                     value = command,
-                    onValueChange = onCommandChange,
+                    onValueChange = { command = it },
                     textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
                     cursorBrush = SolidColor(Color(0xFF7B61FF)),
                     singleLine = true,
@@ -118,17 +174,98 @@ fun DarkCodePanel(
             Box(
                 modifier = Modifier
                     .liquidGlass(cornerRadius = 14.dp, alpha = 0.36f, borderAlpha = 0.35f)
-                    .clickable { onSendCommand() }
+                    .clickable(enabled = !isLoading) {
+                        val userPrompt = command.trim()
+                        command = ""
+                        isLoading = true
+                        pendingAction = null
+                        scope.launch {
+                            val res = DarkCodeClient.askClaude(
+                                apiKey = apiKey,
+                                prompt = userPrompt,
+                                model = modelName
+                            )
+                            isLoading = false
+                            res.fold(
+                                onSuccess = { out ->
+                                    statusText = if (out.action != null) "Acción lista para ejecutar" else "Respuesta recibida"
+                                    responseText = out.replyText
+                                    pendingAction = out.action
+                                },
+                                onFailure = { err ->
+                                    statusText = "Error al consultar"
+                                    responseText = err.message ?: "No se pudo completar la petición."
+                                }
+                            )
+                        }
+                    }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Enviar",
+                    text = if (isLoading) "..." else "Enviar",
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
+        }
+
+        pendingAction?.let { act ->
+            val label = when (act) {
+                is DarkCodeAction.CreateBedrockAddon -> "Ejecutar: Crear Add-on Bedrock (${act.packName})"
+                is DarkCodeAction.WriteFile -> "Ejecutar: Guardar archivo (${act.relativePath})"
+                is DarkCodeAction.OpenApp -> "Ejecutar: Abrir app (${act.packageName})"
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlass(cornerRadius = 14.dp, alpha = 0.32f, borderAlpha = 0.35f)
+                    .clickable {
+                        val exec = DeviceActionExecutor.execute(context, act)
+                        exec.fold(
+                            onSuccess = { msg ->
+                                statusText = "Acción ejecutada"
+                                responseText = msg
+                                pendingAction = null
+                            },
+                            onFailure = { err ->
+                                statusText = "Error en acción"
+                                responseText = err.message ?: "No se pudo ejecutar la acción."
+                            }
+                        )
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    color = Color(0xFF2EE59D),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(cornerRadius = 14.dp, alpha = 0.14f, borderAlpha = 0.16f)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Aviso: Toda acción, archivo o apertura de apps en el dispositivo se realiza bajo tu propio riesgo y responsabilidad.",
+                color = Color(0xFFFBBF24),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = responseText,
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
         }
     }
 }
@@ -139,16 +276,17 @@ fun TutorialOverlay(
 ) {
     var step by remember { mutableIntStateOf(0) }
     val steps = listOf(
-        "Bienvenido a Darks Launcher" to "Tu pantalla de inicio con estilo cristal oscuro, cajón de apps y dos fondos predeterminados: Anime y Casual.",
-        "DarkCode IA (BYOK)" to "Conecta cualquier API Key (como Claude) para enviar órdenes en lenguaje natural directamente desde tu launcher.",
-        "Aviso de responsabilidad" to "Todas las acciones, archivos y permisos que ejecute la IA sobre tu teléfono se realizan bajo tu propio riesgo y responsabilidad.",
-        "¡Todo listo!" to "Toca en 'Comenzar' para entrar a tu nuevo launcher."
+        "Bienvenido a Darks Launcher" to "Pantalla principal con estilo cristal oscuro, cajón de apps, utilidades (desliza a la izquierda) y noticias/redes (desliza a la derecha).",
+        "Fondos Anime y Casual" to "Alterna entre los fondos predeterminados Anime y Casual desde la barra superior del launcher.",
+        "DarkCode IA con poder en el celular" to "Conecta tu API Key de Claude (BYOK) para pedir add-ons de Minecraft Bedrock, crear archivos o abrir apps. Todo corre bajo tu propio riesgo y responsabilidad.",
+        "¡Todo listo!" to "Toca 'Comenzar' para entrar a Darks Launcher."
     )
     val (title, body) = steps[step]
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.65f))
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -162,7 +300,7 @@ fun TutorialOverlay(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_dark_logo),
-                contentDescription = "Logo",
+                contentDescription = "Logo Darks Launcher",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(64.dp)
@@ -176,8 +314,9 @@ fun TutorialOverlay(
             )
             Text(
                 text = body,
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 14.sp
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
             Text(
                 text = "Paso ${step + 1} de ${steps.size}",
