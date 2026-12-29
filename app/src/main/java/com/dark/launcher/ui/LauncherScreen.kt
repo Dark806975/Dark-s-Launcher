@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -42,7 +43,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -68,6 +72,7 @@ fun LauncherScreen(
 ) {
     val visuals = LocalVisuals.current
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var newsOpen by remember { mutableStateOf(false) }
 
     val byKey = remember(apps) { apps.associateBy { it.key } }
     val dock = remember(byKey, prefs.pinned, prefs.recents) {
@@ -84,9 +89,13 @@ fun LauncherScreen(
     }
     val openFirst = { visible.firstOrNull()?.let(actions.open) ?: Unit }
 
-    // Un launcher no se cierra con "Atrás": solo limpia lo que esté abierto.
+    // Un launcher no se cierra con "Atrás": solo limpia o cierra lo que esté abierto.
     BackHandler {
-        if (viewModel.panelOpen) viewModel.panelOpen = false else viewModel.query = ""
+        when {
+            newsOpen -> newsOpen = false
+            viewModel.panelOpen -> viewModel.panelOpen = false
+            viewModel.query.isNotEmpty() -> viewModel.query = ""
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -105,7 +114,11 @@ fun LauncherScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Header(viewModel, showPanelButton = false)
+                        Header(
+                            viewModel = viewModel,
+                            showPanelButton = false,
+                            onOpenNews = { newsOpen = true },
+                        )
                         AppGrid(visible, apps.isEmpty(), pinnedKeys, actions, 96, Modifier.weight(1f))
                         FloatingDock(dock, pinnedKeys, actions, Modifier.align(Alignment.CenterHorizontally))
                     }
@@ -122,16 +135,31 @@ fun LauncherScreen(
                         .fillMaxSize()
                         .safeDrawingPadding()
                         .padding(12.dp)
-                        .pointerInput(Unit) {
-                            // Deslizar hacia la izquierda abre el panel.
+                        .pointerInput(newsOpen, viewModel.panelOpen) {
+                            // Deslizar a la izquierda -> Utilidades; deslizar a la derecha -> Noticias.
                             var total = 0f
                             detectHorizontalDragGestures(
                                 onDragStart = { total = 0f },
-                                onDragEnd = { if (total < -120f) viewModel.panelOpen = true },
+                                onDragEnd = {
+                                    when {
+                                        total < -120f -> {
+                                            newsOpen = false
+                                            viewModel.panelOpen = true
+                                        }
+                                        total > 120f -> {
+                                            viewModel.panelOpen = false
+                                            newsOpen = true
+                                        }
+                                    }
+                                },
                             ) { _, amount -> total += amount }
                         }
                 ) {
-                    Header(viewModel, showPanelButton = true)
+                    Header(
+                        viewModel = viewModel,
+                        showPanelButton = true,
+                        onOpenNews = { newsOpen = true },
+                    )
                     SearchField(viewModel.query, { viewModel.query = it }, openFirst)
                     AppGrid(visible, apps.isEmpty(), pinnedKeys, actions, 76, Modifier.weight(1f))
                     BottomDock(dock, pinnedKeys, actions)
@@ -164,20 +192,58 @@ fun LauncherScreen(
                             .fillMaxHeight(),
                     )
                 }
+
+                if (newsOpen) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.45f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { newsOpen = false }
+                    )
+                }
+                AnimatedVisibility(
+                    visible = newsOpen,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    enter = slideInHorizontally { -it },
+                    exit = slideOutHorizontally { -it },
+                ) {
+                    NewsFeedPanel(
+                        onClose = { newsOpen = false },
+                        modifier = Modifier
+                            .safeDrawingPadding()
+                            .padding(12.dp)
+                            .width(min(360.dp, screenWidth * 0.90f))
+                            .fillMaxHeight(),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Header(viewModel: LauncherViewModel, showPanelButton: Boolean) {
+private fun Header(
+    viewModel: LauncherViewModel,
+    showPanelButton: Boolean,
+    onOpenNews: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(LocalVisuals.current.style.names.apps, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.weight(1f))
-        if (showPanelButton) {
-            IconButton(onClick = { viewModel.panelOpen = true }) { Icon(Icons.Default.Menu, "Utilidades") }
+        IconButton(onClick = onOpenNews) {
+            Icon(Icons.Default.Newspaper, "Noticias y redes")
         }
-        IconButton(onClick = { viewModel.settingsOpen = true }) { Icon(Icons.Default.Settings, "Ajustes") }
+        if (showPanelButton) {
+            IconButton(onClick = { viewModel.panelOpen = true }) {
+                Icon(Icons.Default.Menu, "Utilidades")
+            }
+        }
+        IconButton(onClick = { viewModel.settingsOpen = true }) {
+            Icon(Icons.Default.Settings, "Ajustes")
+        }
     }
 }
 
