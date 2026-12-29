@@ -43,12 +43,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,7 +84,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.dark.launcher.LauncherMode
 import com.dark.launcher.LauncherViewModel
 import com.dark.launcher.R
 import com.dark.launcher.audio.SoundHelper
@@ -98,12 +95,13 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-data class LauncherActions(
-    val open: (AppInfo) -> Unit,
-    val openInfo: (AppInfo) -> Unit,
-    val togglePin: (AppInfo) -> Unit,
-    val setStyle: (LauncherStyle) -> Unit,
-)
+enum class LauncherMode {
+    NORMAL,
+    POTATO,
+    STUDY,
+    KIDS,
+    FOCUS,
+}
 
 @Composable
 fun LauncherScreen(
@@ -118,8 +116,12 @@ fun LauncherScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val visuals = LocalVisuals.current
 
-    val isPotatoLike = viewModel.potatoMode || viewModel.activeMode == LauncherMode.POTATO
-    val hideMultitask = isPotatoLike || viewModel.activeMode == LauncherMode.FOCUS
+    var activeMode by remember {
+        mutableStateOf(if (viewModel.potatoMode) LauncherMode.POTATO else LauncherMode.NORMAL)
+    }
+
+    val isPotatoLike = viewModel.potatoMode || activeMode == LauncherMode.POTATO
+    val hideMultitask = isPotatoLike || activeMode == LauncherMode.FOCUS
 
     var rootSize by remember { mutableStateOf(Size.Zero) }
     var menuFor by remember { mutableStateOf<AppInfo?>(null) }
@@ -146,8 +148,8 @@ fun LauncherScreen(
         }
     }
 
-    val modeFilteredApps = remember(apps, viewModel.activeMode) {
-        filterAppsForMode(apps, viewModel.activeMode)
+    val modeFilteredApps = remember(apps, activeMode) {
+        filterAppsForMode(apps, activeMode)
     }
 
     val pinnedApps = remember(modeFilteredApps, prefs.pinned) {
@@ -193,13 +195,13 @@ fun LauncherScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { rootSize = Size(it.width.toFloat(), it.height.toFloat()) }
-                .pointerInput(anyOverlayOpen, viewModel.activeMode) {
+                .pointerInput(anyOverlayOpen, activeMode) {
                     if (anyOverlayOpen) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragStart = { hDragAccum = 0f },
                         onHorizontalDrag = { _, dragAmount -> hDragAccum += dragAmount },
                         onDragEnd = {
-                            if (viewModel.activeMode == LauncherMode.KIDS) {
+                            if (activeMode == LauncherMode.KIDS) {
                                 hDragAccum = 0f
                                 return@detectHorizontalDragGestures
                             }
@@ -214,13 +216,13 @@ fun LauncherScreen(
                         },
                     )
                 }
-                .pointerInput(anyOverlayOpen, viewModel.activeMode) {
+                .pointerInput(anyOverlayOpen, activeMode) {
                     if (anyOverlayOpen) return@pointerInput
                     detectVerticalDragGestures(
                         onDragStart = { vDragAccum = 0f },
                         onVerticalDrag = { _, dragAmount -> vDragAccum += dragAmount },
                         onDragEnd = {
-                            if (viewModel.activeMode == LauncherMode.KIDS) {
+                            if (activeMode == LauncherMode.KIDS) {
                                 vDragAccum = 0f
                                 return@detectVerticalDragGestures
                             }
@@ -265,12 +267,12 @@ fun LauncherScreen(
                     .imePadding(),
             ) {
                 TopHeaderBar(
-                    activeMode = viewModel.activeMode,
+                    activeMode = activeMode,
                     potatoMode = isPotatoLike,
                     onCycleMode = {
                         val modes = LauncherMode.entries
-                        val next = modes[(modes.indexOf(viewModel.activeMode) + 1) % modes.size]
-                        viewModel.activeMode = next
+                        val next = modes[(modes.indexOf(activeMode) + 1) % modes.size]
+                        activeMode = next
                         viewModel.potatoMode = (next == LauncherMode.POTATO)
                         if (next != LauncherMode.POTATO) SoundHelper.playTap()
                     },
@@ -487,4 +489,10 @@ private fun TopHeaderBar(
         Column {
             Text(
                 text = "Darks Launcher",
-      EOF
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "Modo: $modeLabel",
+                color = Color.White.cop
