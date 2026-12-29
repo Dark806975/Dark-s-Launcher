@@ -30,9 +30,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -51,10 +54,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import com.dark.launcher.LauncherViewModel
 import com.dark.launcher.data.AppInfo
 import com.dark.launcher.data.Prefs
@@ -89,7 +96,6 @@ fun LauncherScreen(
     }
     val openFirst = { visible.firstOrNull()?.let(actions.open) ?: Unit }
 
-    // Un launcher no se cierra con "Atrás": solo limpia o cierra lo que esté abierto.
     BackHandler {
         when {
             newsOpen -> newsOpen = false
@@ -123,11 +129,12 @@ fun LauncherScreen(
                         FloatingDock(dock, pinnedKeys, actions, Modifier.align(Alignment.CenterHorizontally))
                     }
                     UtilityPanel(
-                        viewModel,
-                        Modifier.width(min(320.dp, screenWidth * 0.36f)).fillMaxHeight(),
-                    ) {
-                        SearchField(viewModel.query, { viewModel.query = it }, openFirst)
-                    }
+                        viewModel = viewModel,
+                        modifier = Modifier.width(min(320.dp, screenWidth * 0.36f)).fillMaxHeight(),
+                        topSlot = {
+                            SearchField(viewModel.query, { viewModel.query = it }, openFirst)
+                        },
+                    )
                 }
             } else {
                 Column(
@@ -136,7 +143,6 @@ fun LauncherScreen(
                         .safeDrawingPadding()
                         .padding(12.dp)
                         .pointerInput(newsOpen, viewModel.panelOpen) {
-                            // Deslizar a la izquierda -> Utilidades; deslizar a la derecha -> Noticias.
                             var total = 0f
                             detectHorizontalDragGestures(
                                 onDragStart = { total = 0f },
@@ -183,8 +189,8 @@ fun LauncherScreen(
                     exit = slideOutHorizontally { it },
                 ) {
                     UtilityPanel(
-                        viewModel,
-                        Modifier
+                        viewModel = viewModel,
+                        modifier = Modifier
                             .safeDrawingPadding()
                             .imePadding()
                             .padding(12.dp)
@@ -225,6 +231,39 @@ fun LauncherScreen(
 }
 
 @Composable
+private fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onDone: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .liquidGlass(cornerRadius = 18.dp, alpha = 0.20f, borderAlpha = 0.22f)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = "Buscar apps...",
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = 14.sp,
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+            cursorBrush = SolidColor(Color(0xFF7B61FF)),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onDone() }, onDone = { onDone() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
 private fun Header(
     viewModel: LauncherViewModel,
     showPanelButton: Boolean,
@@ -234,7 +273,7 @@ private fun Header(
         Text(LocalVisuals.current.style.names.apps, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.weight(1f))
         IconButton(onClick = onOpenNews) {
-            Icon(Icons.Default.Newspaper, "Noticias y redes")
+            Icon(Icons.Default.Info, "Noticias y redes")
         }
         if (showPanelButton) {
             IconButton(onClick = { viewModel.panelOpen = true }) {

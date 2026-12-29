@@ -2,7 +2,6 @@ package com.dark.launcher.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -16,24 +15,25 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dark.launcher.LauncherViewModel
 
 @Composable
 fun UtilityPanel(
-    ramUsedGb: Float,
-    ramTotalGb: Float,
-    batteryPercent: Int,
-    isCharging: Boolean,
-    notes: String,
-    onNotesChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    viewModel: LauncherViewModel,
+    modifier: Modifier = Modifier,
+    topSlot: (@Composable () -> Unit)? = null
 ) {
+    val ramUsedGb = 2.3f
+    val ramTotalGb = 3.7f
+    val batteryPercent = 27
+    val isCharging = false
+    var notes by remember { mutableStateOf("") }
+
     val ramProgress = if (ramTotalGb > 0f) (ramUsedGb / ramTotalGb).coerceIn(0f, 1f) else 0f
     val batteryProgress = (batteryPercent / 100f).coerceIn(0f, 1f)
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
             .liquidGlass(cornerRadius = 28.dp, alpha = 0.28f, borderAlpha = 0.28f)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -45,13 +45,17 @@ fun UtilityPanel(
             fontWeight = FontWeight.SemiBold
         )
 
+        if (topSlot != null) {
+            topSlot()
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             MetricGlassCard(
                 title = "RAM",
-                value = "${((ramProgress) * 100).toInt()}%",
+                value = "${(ramProgress * 100).toInt()}%",
                 subtitle = String.format("%.1f / %.1f GB", ramUsedGb, ramTotalGb),
                 progress = ramProgress,
                 accentColor = Color(0xFF7B61FF),
@@ -94,7 +98,7 @@ fun UtilityPanel(
                 }
                 BasicTextField(
                     value = notes,
-                    onValueChange = onNotesChange,
+                    onValueChange = { notes = it },
                     textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
                     cursorBrush = SolidColor(Color(0xFF7B61FF)),
                     modifier = Modifier.fillMaxWidth()
