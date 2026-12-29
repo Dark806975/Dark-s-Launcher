@@ -1,6 +1,5 @@
 package com.dark.launcher.ui
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -43,10 +42,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -158,7 +157,7 @@ fun LauncherScreen(
         val result = mutableListOf<AppInfo>()
         order.forEach { k -> byKey[k]?.let { result.add(it) } }
         if (result.isEmpty()) {
-            modeFilteredApps.take(4).forEach { result.add(it) }
+            result.addAll(modeFilteredApps.take(4))
         }
         result.distinctBy { it.key }.take(5)
     }
@@ -393,73 +392,67 @@ fun LauncherScreen(
             }
 
             if (utilityOpen) {
-                SideUtilityOverlay(
-                    potato = isPotatoLike,
-                    onOpenDarkCode = {
-                        utilityOpen = false
-                        darkCodeOpen = true
-                    },
-                    onOpenSettings = {
-                        utilityOpen = false
-                        onOpenSettings()
-                    },
-                    onClose = { utilityOpen = false },
-                )
-            }
-
-            if (newsOpen) {
-                SideHubOverlay(
-                    context = context,
-                    potato = isPotatoLike,
-                    onClose = { newsOpen = false },
-                )
-            }
-
-            if (darkCodeOpen) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = if (isPotatoLike) 0.55f else 0.25f))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { darkCodeOpen = false },
+                        .background(Color.Black.copy(alpha = 0.22f))
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { utilityOpen = false },
                 ) {
-                    DarkCodePanel(
-                        onClose = { darkCodeOpen = false },
+                    Column(
                         modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .width(260.dp)
                             .safeDrawingPadding()
-                            .imePadding()
                             .padding(12.dp)
-                            .fillMaxSize(),
-                    )
+                            .liquidGlass(cornerRadius = 22.dp, alpha = 0.18f, borderAlpha = 0.38f)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Utilidades", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            IconButton(onClick = { utilityOpen = false }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = Color.White)
+                            }
+                        }
+                        Button(onClick = { utilityOpen = false; darkCodeOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Abrir DarkCode IA")
+                        }
+                        Button(onClick = { utilityOpen = false; onOpenSettings() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Ajustes del Launcher")
+                        }
+                    }
                 }
             }
 
-            val selectedApp = menuFor
-            if (selectedApp != null) {
-                AppContextMenuDialog(
-                    app = selectedApp,
-                    isPinned = prefs.pinned.orEmpty().contains(selectedApp.key),
-                    potato = isPotatoLike,
-                    onDismiss = { menuFor = null },
-                    onOpen = {
-                        menuFor = null
-                        actions.open(selectedApp)
-                    },
-                    onTogglePin = {
-                        menuFor = null
-                        actions.togglePin(selectedApp)
-                    },
-                    onAppInfo = {
-                        menuFor = null
-                        actions.openInfo(selectedApp)
-                    },
-                )
-            }
-        }
-    }
-}
+            if (newsOpen) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.22f))
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { newsOpen = false },
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxHeight()
+                            .width(260.dp)
+                            .safeDrawingPadding()
+                            .padding(12.dp)
+                            .liquidGlass(cornerRadius = 22.dp, alpha = 0.18f, borderAlpha = 0.38f)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("DarkComunity Hub", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            IconButton(onClick = { newsOpen = false }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = Color.White)
+                            }
+                        }
+                        Text("Accesos rápidos de Dark.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                        Button(
+                            onClick = {
+                                val i = Intent
 
 @Composable
 private fun TopHeaderBar(
@@ -481,18 +474,383 @@ private fun TopHeaderBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlass(cornerRadius = 18.dp, alpha = 0.14f, borderAlpha = 0.35f, potato = potatoMode)
+            .liquidGlass(cornerRadius = 18.dp, alpha = 0.14f, borderAlpha = 0.35f)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column {
-            Text(
-                text = "Darks Launcher",
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+            Text("Darks Launcher", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Modo: $modeLabel", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable { onCycleMode() }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+            ) {
+                Text("$modeIcon $modeLabel", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+
+            if (activeMode != LauncherMode.KIDS) {
+                IconButton(onClick = onOpenFolders, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Rounded.Folder, contentDescription = "Carpetas", tint = Color.White)
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF7B61FF).copy(alpha = 0.35f))
+                        .clickable { onOpenDarkCode() }
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                ) {
+                    Text("IA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Ajustes", tint = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IPadMultitaskStrip(
+    apps: List<AppInfo>,
+    potato: Boolean,
+    onOpenApp: (AppInfo) -> Unit,
+    onOpenDarkCode: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlass(cornerRadius = 20.dp, alpha = 0.14f, borderAlpha = 0.36f)
+            .padding(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Multitarea iPadOS", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF7B61FF).copy(alpha = 0.35f))
+                    .clickable { onOpenDarkCode() }
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+            ) {
+                Text("DarkCode IA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            apps.forEach { app ->
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .clickable { onOpenApp(app) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AppIcon(app = app, size = 24.dp)
+                    Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBarBox(
+    query: String,
+    potato: Boolean,
+    onQueryChange: (String) -> Unit,
+    onDone: () -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        placeholder = { Text("Buscar app...", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp) },
+        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.8f)) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Limpiar", tint = Color.White)
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onDone() }, onDone = { onDone() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            cursorColor = Color(0xFF8AB4F8),
+            focusedContainerColor = Color.Black.copy(alpha = if (potato) 0.45f else 0.18f),
+            unfocusedContainerColor = Color.Black.copy(alpha = if (potato) 0.40f else 0.14f),
+            focusedBorderColor = Color.White.copy(alpha = 0.35f),
+            unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun AppGridTile(
+    app: AppInfo,
+    potato: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = if (potato) 0.08f else 0.12f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            AppIcon(app = app, size = 40.dp)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = app.label,
+            color = Color.White,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        )
+        Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onLongClick).padding(horizontal = 6.dp, vertical = 1.dp)) {
+            Text("•••", color = Color.White.copy(alpha = 0.55f), fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun IPadDockRow(
+    pinned: List<AppInfo>,
+    recent: List<AppInfo>,
+    potato: Boolean,
+    onOpenApp: (AppInfo) -> Unit,
+    onLongClickApp: (AppInfo) -> Unit,
+) {
+    val extraRecents = recent.filterNot { r -> pinned.any { it.key == r.key } }.take(3)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlass(cornerRadius = 22.dp, alpha = 0.16f, borderAlpha = 0.38f)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        pinned.forEach { app ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpenApp(app) }.padding(4.dp)) {
+                AppIcon(app = app, size = 38.dp)
+                Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { onLongClickApp(app) })
+            }
+        }
+        if (pinned.isNotEmpty() && extraRecents.isNotEmpty()) {
+            Box(modifier = Modifier.width(1.dp).height(32.dp).background(Color.White.copy(alpha = 0.25f)))
+        }
+        extraRecents.forEach { app ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpenApp(app) }.padding(4.dp)) {
+                AppIcon(app = app, size = 38.dp)
+                Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { onLongClickApp(app) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickSuggestionsOverlay(
+    apps: List<AppInfo>,
+    recentKeys: List<String>,
+    potato: Boolean,
+    onOpenApp: (AppInfo) -> Unit,
+    onOpenDarkCode: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var localQuery by remember { mutableStateOf("") }
+    val byKey = remember(apps) { apps.associateBy { it.key } }
+    val recents = remember(recentKeys, byKey) { recentKeys.mapNotNull { byKey[it] }.take(8) }
+    val list = remember(localQuery, apps, recents) {
+        val q = localQuery.trim().lowercase()
+        if (q.isEmpty()) recents.ifEmpty { apps.take(8) }
+        else apps.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }.take(12)
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() },
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(14.dp).fillMaxWidth()
+                .liquidGlass(cornerRadius = 22.dp, alpha = 0.18f, borderAlpha = 0.40f).padding(14.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Acceso rápido", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = Color.White)
+                }
+            }
+            OutlinedTextField(
+                value = localQuery,
+                onValueChange = { localQuery = it },
+                singleLine = true,
+                placeholder = { Text("Buscar al instante...", color = Color.White.copy(alpha = 0.65f)) },
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = Color(0xFF8AB4F8)),
+                modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                text = "Modo: $modeLabel",
-                color = Color.White.cop
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF7B61FF).copy(alpha = 0.38f))
+                    .clickable { onOpenDarkCode() }.padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text("Abrir DarkCode IA", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(if (localQuery.isBlank()) "Apps frecuentes y recomendadas" else "Resultados", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(list, key = { it.key }) { app ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f))
+                            .clickable { onOpenApp(app) }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        AppIcon(app = app, size = 32.dp)
+                        Text(app.label, color = Color.White, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryFoldersOverlay(
+    apps: List<AppInfo>,
+    potato: Boolean,
+    onOpenApp: (AppInfo) -> Unit,
+    onClose: () -> Unit,
+) {
+    val categorized = remember(apps) { classifyApps(apps) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    val activeEntries = if (selectedFolder == null) categorized.entries.toList() else categorized.entries.filter { it.key == selectedFolder }
+
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() },
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.Center).safeDrawingPadding().padding(16.dp).fillMaxWidth()
+                .liquidGlass(cornerRadius = 24.dp, alpha = 0.18f, borderAlpha = 0.40f).padding(14.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Carpetas", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = Color.White)
+                }
+            }
+            if (selectedFolder != null) {
+                Box(
+                    modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f))
+                        .clickable { selectedFolder = null }.padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text("← Todas las carpetas", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(activeEntries, key = { it.key }) { (folderName, folderApps) ->
+                    Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedFolder = if (selectedFolder == folderName) null else folderName },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.Folder, contentDescription = null, tint = Color(0xFF8AB4F8))
+                            Text("$folderName (${folderApps.size})", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val shown = if (selectedFolder == null) folderApps.take(8) else folderApps
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shown.forEach { app ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { onOpenApp(app) }) {
+                                    AppIcon(app = app, size = 34.dp)
+                                    Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun classifyApps(apps: List<AppInfo>): Map<String, List<AppInfo>> {
+    val games = mutableListOf<AppInfo>()
+    val google = mutableListOf<AppInfo>()
+    val utils = mutableListOf<AppInfo>()
+    val social = mutableListOf<AppInfo>()
+    val other = mutableListOf<AppInfo>()
+    apps.forEach { app ->
+        val p = app.packageName.lowercase()
+        val n = app.label.lowercase()
+        when {
+            listOf("game", "juego", "roblox", "minecraft", "fortnite", "warzone", "gta").any { it in n || it in p } -> games.add(app)
+            "com.google" in p || "google" in n || "youtube" in n -> google.add(app)
+            listOf("clock", "reloj", "calc", "camera", "cámara", "file", "archivo", "setting", "ajuste", "termux").any { it in n || it in p } -> utils.add(app)
+            listOf("whatsapp", "tiktok", "instagram", "discord", "spotify", "bandlab", "music", "música", "telegram").any { it in n || it in p } -> social.add(app)
+            else -> other.add(app)
+        }
+    }
+    return linkedMapOf("Juegos" to games, "Google" to google, "Utilidades" to utils, "Social & Música" to social, "Otras Apps" to other).filterValues { it.isNotEmpty() }
+}
+
+private fun filterAppsForMode(apps: List<AppInfo>, mode: LauncherMode): List<AppInfo> {
+    val distractors = listOf("game", "juego", "roblox", "minecraft", "fortnite", "tiktok", "instagram", "youtube", "netflix", "twitch", "discord", "bandlab", "warzone", "gta")
+    val kidsAllowed = listOf("camera", "cámara", "gallery", "galería", "photos", "fotos", "music", "música", "clock", "reloj", "calculator", "calculadora", "paint", "dibujo", "game", "juego")
+    return when (mode) {
+        LauncherMode.STUDY, LauncherMode.FOCUS -> apps.filterNot { app -> val n = app.label.lowercase(); distractors.any { it in n } }
+        LauncherMode.KIDS -> apps.filter { app -> val n = app.label.lowercase(); kidsAllowed.any { it in n } }.ifEmpty { apps.take(8) }
+        else -> apps
+    }
+}
+
+private fun DrawScope.drawMagicCircleSubtle(size: Size) {
+    val center = Offset(size.width * 0.5f, size.height * 0.42f)
+    val radius = minOf(size.width, size.height) * 0.30f
+    val strokeColor = Color(0xFF9EC5FF).copy(alpha = 0.22f)
+    drawCircle(color = strokeColor, radius = radius, center = center, style = Stroke(width = 2.dp.toPx()))
+    drawCircle(color = strokeColor, radius = radius * 0.78f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+    for (i in 0 until 6) {
+        val a1 = (i * 60.0) * PI / 180.0
+        val a2 = ((i + 2) * 60.0) * PI / 180.0
+        val p1 = Offset(center.x + (radius * 0.78f * cos(a1)).toFloat(), center.y + (radius * 0.78f * sin(a1)).toFloat())
+        val p2 = Offset(center.x + (radius * 0.78f * cos(a2)).toFloat(), center.y + (radius * 0.78f * sin(a2)).toFloat())
+        drawLine(color = strokeColor, start = p1, end = p2, strokeWidth = 1.5.dp.toPx())
+    }
+}
