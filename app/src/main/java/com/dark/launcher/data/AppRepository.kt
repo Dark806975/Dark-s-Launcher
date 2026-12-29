@@ -26,7 +26,7 @@ data class AppInfo(
     val packageName: String get() = component.packageName
 }
 
-private const val ICON_PX = 96
+private const val ICON_PX = 144
 
 class AppRepository(private val context: Context) {
 

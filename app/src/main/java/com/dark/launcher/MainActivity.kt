@@ -34,7 +34,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        com.dark.launcher.audio.SoundHelper.init(this)
         enableEdgeToEdge()
 
         val actions = LauncherActions(
@@ -148,10 +147,5 @@ class MainActivity : ComponentActivity() {
     private fun showOpenError(): Boolean {
         Toast.makeText(this, "No se pudo abrir", Toast.LENGTH_SHORT).show()
         return false
-    }
-
-    override fun onDestroy() {
-        com.dark.launcher.audio.SoundHelper.release()
-        super.onDestroy()
     }
 }

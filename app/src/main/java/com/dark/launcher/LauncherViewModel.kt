@@ -33,7 +33,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     var query by mutableStateOf("")
     var panelOpen by mutableStateOf(false)
-    var potatoMode by mutableStateOf(false)
     var settingsOpen by mutableStateOf(false)
     var powerSave by mutableStateOf(false)
     var notes by mutableStateOf("")
