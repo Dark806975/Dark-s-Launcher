@@ -1,8 +1,8 @@
 
 
 @Composable
-private fun IPadMultitaskStrip(apps: List<com.dark.launcher.data.AppInfo>, onOpenApp: (com.dark.launcher.data.AppInfo) -> Unit, onOpenDarkCode: () -> Unit) {
-    Column(Modifier.fillMaxWidth().liquidGlass(cornerRadius = 20.dp, alpha = 0.25f, borderAlpha = 0.28f).padding(10.dp)) {
+private fun if (!viewModel.potatoMode) IPadMultitaskStrip(apps: List<com.dark.launcher.data.AppInfo>, onOpenApp: (com.dark.launcher.data.AppInfo) -> Unit, onOpenDarkCode: () -> Unit) {
+    Column(Modifier.fillMaxWidth().liquidGlass(cornerRadius = 20.dp, alpha = 0.25f, borderAlpha = 0.28f, potato = viewModel.potatoMode).padding(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.ViewAgenda, contentDescription = null, tint = Color(0xFF8AB4F8))
